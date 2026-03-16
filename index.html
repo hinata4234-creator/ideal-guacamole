@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>代メアソ「健康教育奨励ヤ」</title>
+    
+    <!-- PWAメタタグ -->
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="PakiCalc">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/3223/3223013.png">
+    
+    <!-- マニフェストJSON（Base64エンコードの問題を回避するためにBlob URLを使用）-->
+    <link id="pwa-manifest" rel="manifest">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        体 {
+            背景色: #ffffff;
+            font-family: sans-serif;
+            パディング: 10px;
+            オーバースクロール動作 y: 含む;
+        }
+        テーブル {
+            border-collapse: collapse;
+            フォントサイズ: 12px;
+        }
+        th、td {
+            border: 1px solid #bbb;
+            パディング: 0;
+            高さ: 28px;
+            text-align: center;
+        }
+
+        .col-a { width: 75px; min-width: 75px; }
+        .col-b { width: 85px; min-width: 85px; }
+        .col-c { width: 85px; min-width: 85px; }
+        .col-e { width: 85px; min-width: 85px; }
+
+        .content-header {
+            背景色: #e2efda;
+            text-align: center;
+            フォントの太さ: 太字;
+        }
+        入力{
+            幅: 100%;
+            高さ: 100%;
+            境界線: なし;
+            text-align: center;
+            パディング: 0 4px;
+            アウトライン: なし;
+            背景：透明
+            -moz-appearance: textfield;
+            フォントサイズ: 16px;
+        }
+        input::-webkit-outer-spin-button、
+        input::-webkit-inner-spin-button {
+            -webkit-appearance: none;
+            マージン: 0;
+        }
+        入力:フォーカス {
+            背景色: #fffde7;
+            box-shadow: inset 0 0 0 2px #217346;
+        }
+        .auto-calc {
+            背景色: #f3f3f3;
+            色: #000;
+        }
+        .summary-label {
+            背景色: #e2efda;
+            フォントの太さ: 太字;
+            text-align: center;
+        }
+        .rate-label {
+            背景色: #fce4ec;
+            フォントの太さ: 太字;
+            text-align: center;
+        }
+        .btn-reset {
+            幅: 100%;
+            パディング: 10px 4px;
+            背景色: #f44336;
+            色：白
+            境界線: なし;
+            ボーダー半径: 6px;
+            カーソル：ポインター
+            フォントの太さ: 太字;
+            フォントサイズ: 13px;
+            トランジション: 背景色 0.2秒;
+        }
+        .btn-reset:hover {
+            背景色: #d32f2f;
+        }
+        #confirm-modal {
+            表示: なし;
+            位置: 固定;
+            上：50％
+            左: 50%;
+            transform: translate(-50%, -50%);
+            背景：白
+            border: 1px solid #bbb;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            パディング: 20px;
+            z指数: 100;
+            text-align: center;
+            border-radius: 12px;
+            幅: 85%;
+            最大幅: 280px;
+        }
+        .modal-overlay {
+            表示: なし;
+            位置: 固定;
+            上: 0; 左: 0; 幅: 100%; 高さ: 100%;
+            背景: rgba(0,0,0,0.4);
+            z指数: 99;
+        }
+    </style>
+</head>
+<body>
+
+<div class="flex flex-row gap-2 items-start overflow-x-auto pb-4">
+    <!-- メイン入力テーブル -->
+    <テーブル>
+        <thead>
+            <tr>
+                <th class="content-header col-a">「」</th>
+                <th class="content-header col-b">謇楢ｾｼ縺ソ謨ー</th>
+                <th class="content-header col-c">謖√■邇�</th>
+            </tr>
+        </thead>
+        <tbody id="input-body">
+            <!-- JavaScriptによって生成された行 -->
+        </tbody>
+    </table>
+
+    <!-- 要約表 -->
+    <div class="flex flex-col">
+        <テーブル>
+            <tbody>
+                <tr><td class="summary-labelcol-e">邱上せ繧ソ繝ｼ繝</td></tr>
+                <tr><td id="total-start" class="text-base font-bold">0</td></tr>
+                <tr style="height: 8px;"><td></td></tr>
+                <tr><td class="summary-label">謇楢ｾｼ縺ソ謨ー</td></tr>
+                <tr><td id="total-uchikomi" class="text-base font-bold">0</td></tr>
+                <tr style="height: 8px;"><td></td></tr>
+                <tr><td class="rate-label">注「邇」</td></tr>
+                <tr><td id="rotation-rate" class="text-lg font-bold text-red-600">0</td></tr>
+            </tbody>
+        </table>
+        
+        <div class="mt-8">
+            <button class="btn-reset" onclick="showModal()">豸亥悉</button>
+        </div>
+    </div>
+</div>
+
+<div id="modal-overlay" class="modal-overlay" onclick="hideModal()"></div>
+<div id="confirm-modal">
+    <p class="mb-5 font-bold text-gray-800 text-lg">蜈･蜉帛�螳ケ繧<br>縺吶∋縺ｦ豸亥悉縺励∪縺吶°��</p>
+    <div class="flex gap-3 justify-center">
+        <button onclick="hideModal()" class="flex-1 py-2 bg-gray-200 rounded-lg text-sm font-bold">縺�＞縺�</button>
+        <button onclick="clearAC()" class="flex-1 py-2 bg-red-600 text-white rounded-lg text-sm font-bold">豸亥悉</button>
+    </div>
+</div>
+
+<script>
+    // Base64 文字化けを回避するためのマニフェスト設定
+    const manifest = {
+        名前: "繝代メリン励ヤ繝ｼ繝ｫ",
+        short_name: "蝗櫁その「邇�育®",
+        開始URL: "./",
+        表示: "スタンドアロン"、
+        背景色: "#ffffff",
+        theme_color: "#217346",
+        アイコン: [
+            {
+                src: "https://cdn-icons-png.flaticon.com/512/3223/3223013.png",
+                サイズ: "512x512"、
+                タイプ: "image/png"
+            }
+        ]
+    };
+    const manifestBlob = new Blob([JSON.stringify(manifest)], {type: 'application/json'});
+    const manifestURL = URL.createObjectURL(manifestBlob);
+    document.querySelector('#pwa-manifest').setAttribute('href', manifestURL);
+
+    // PWA向けサービスワーカー登録
+    if (ナビゲータの「serviceWorker」) {
+        const swCode = `
+            self.addEventListener('install', (e) => {
+                e.waitUntil(caches.open('pachinko-v4').then(c => c.addAll(['./']));
+            });
+            self.addEventListener('fetch', (e) => {
+                e.respondWith(caches.match(e.request).then(r => r || fetch(e.request)));
+            });
+        `;
+        const blob = new Blob([swCode], { type: 'text/javascript' });
+        const swUrl = URL.createObjectURL(blob);
+        navigator.serviceWorker.register(swUrl).catch(err => console.log('SW failed', err));
+    }
+
+    const rowCount = 30;
+    const inputBody = document.getElementById('input-body');
+
+    function initTable() {
+        inputBody.innerHTML = '';
+        for (let i = 0; i < rowCount; i++) {
+            const tr = document.createElement('tr');
+            
+            const uchikomiCell = i === 0
+                ? `<td><input type="number" inputmode="numeric" class="input-uchikomi-first" value="0" oninput="calculate()" onkeydown="handleEnter(event, 'input-uchikomi-first', ${i})"></td>`
+                : `<td class="auto-calc"><span class="display-uchikomi">0</span></td>`;
+
+            tr.innerHTML = `
+                <td><input type="number" inputmode="numeric" class="input-start" value="" placeholder="" oninput="calculate()" onkeydown="handleEnter(event, 'input-start', ${i})"></td>
+                ${uchikomiCell}
+                <td><input type="number" inputmode="numeric" class="input-mochidama" value="" placeholder="" oninput="calculate()" onkeydown="handleEnter(event, 'input-mochidama', ${i})"></td>
+            `;
+            inputBody.appendChild(tr);
+        }
+    }
+
+    function handleEnter(event, className, index) {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            const inputs = document.querySelectorAll(`.${className}`);
+            if (index + 1 < inputs.length) {
+                inputs[index + 1].focus();
+            } それ以外 {
+                event.target.blur();
+            }
+        }
+    }
+
+    function calculate() {
+        const starts = document.querySelectorAll('.input-start');
+        const mochidamas = document.querySelectorAll('.input-mochidama');
+        const firstUchikomiInput = document.querySelector('.input-uchikomi-first');
+        const uchikomiDisplays = document.querySelectorAll('.display-uchikomi');
+
+        let totalStart = 0;
+        let totalUchikomi = Number(firstUchikomiInput.value) || 0;
+
+        starts.forEach(input => {
+            totalStart += Number(input.value) || 0;
+        });
+
+        for (let i = 1; i < rowCount; i++) {
+            let currentUchikomi = 0;
+            const prevVal = mochidamas[i-1].value;
+            const currVal = mochidamas[i].value;
+
+            if (prevVal !== '' && currVal !== '') {
+                const diff = Number(prevVal) - Number(currVal);
+                currentUchikomi = diff > 0 ? diff : 0;
+            }
+            
+            if (uchikomiDisplays[i-1]) {
+                uchikomiDisplays[i-1].textContent = currentUchikomi;
+            }
+            合計打ち込み + = 現在の打ち込み;
+        }
+
+        document.getElementById('total-start').textContent = totalStart.toLocaleString();
+        document.getElementById('総打ち込み').textContent = totalUchikomi.toLocaleString();
+
+        if (totalUchikomi !== 0) {
+            const rate = totalStart / (totalUchikomi / 250);
+            document.getElementById('rotation-rate').textContent = rate.toFixed(3);
+        } それ以外 {
+            document.getElementById('rotation-rate').textContent = "0";
+        }
+    }
+
+    function clearAC() {
+        const starts = document.querySelectorAll('.input-start');
+        const mochidamas = document.querySelectorAll('.input-mochidama');
+        const firstUchikomiInput = document.querySelector('.input-uchikomi-first');
+        
+        starts.forEach(el => el.value = '');
+        mochidamas.forEach(el => el.value = '');
+        if(firstUchikomiInput)firstUchikomiInput.value = 0;
+        
+        calculate();
+        hideModal();
+    }
+
+    function showModal() {
+        document.getElementById('confirm-modal').style.display = 'block';
+        document.getElementById('modal-overlay').style.display = 'block';
+    }
+
+    function hideModal() {
+        document.getElementById('confirm-modal').style.display = 'none';
+        document.getElementById('modal-overlay').style.display = 'none';
+    }
+
+    window.onload = function() {
+        initTable();
+        calculate();
+    };
+</script>
+
+</body>
+</html>
